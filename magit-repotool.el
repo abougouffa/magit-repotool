@@ -552,14 +552,15 @@ process buffer."
   "Refresh overview and Magit status buffers belonging to ROOT."
   (remhash root magit-repotool--project-cache)
   (dolist (buf (buffer-list))
-    (with-current-buffer buf
-      (cond
-       ((and (derived-mode-p 'magit-repotool-mode)
-             (equal magit-repotool--root root))
-        (magit-repotool-refresh))
-       ((and (derived-mode-p 'magit-status-mode)
-             (string-prefix-p root (expand-file-name default-directory)))
-        (ignore-errors (magit-refresh-buffer)))))))
+    (when (buffer-live-p buf) ; Refreshing a buffer can kill other ones (e.g. of finished processes)
+      (with-current-buffer buf
+        (cond
+         ((and (derived-mode-p 'magit-repotool-mode)
+               (equal magit-repotool--root root))
+          (magit-repotool-refresh))
+         ((and (derived-mode-p 'magit-status-mode)
+               (string-prefix-p root (expand-file-name default-directory)))
+          (ignore-errors (magit-refresh-buffer))))))))
 
 ;;; Output buffers (read-only results)
 
@@ -789,19 +790,19 @@ not inside a repo client or if a prefix argument is given."
          (dir (expand-file-name path magit-repotool--root)))
     (magit-insert-section (repotool-project path)
       (magit-insert-heading
-       (concat (magit-repotool--face (string-pad path magit-repotool--path-width)
-                                     'magit-repotool-path)
-               "  "
-               (string-pad (magit-repotool--branch-string project)
-                           magit-repotool--branch-width)
-               (if (and name (not (equal name path)))
-                   (concat "  " (magit-repotool--face name 'magit-repotool-name))
-                 "")
-               (if files
-                   (magit-repotool--face (format "  (%d %s)" (length files)
-                                                 (if (cdr files) "changes" "change"))
-                                         'magit-dimmed)
-                 "")))
+        (concat (magit-repotool--face (string-pad path magit-repotool--path-width)
+                                      'magit-repotool-path)
+                "  "
+                (string-pad (magit-repotool--branch-string project)
+                            magit-repotool--branch-width)
+                (if (and name (not (equal name path)))
+                    (concat "  " (magit-repotool--face name 'magit-repotool-name))
+                  "")
+                (if files
+                    (magit-repotool--face (format "  (%d %s)" (length files)
+                                                  (if (cdr files) "changes" "change"))
+                                          'magit-dimmed)
+                  "")))
       (when (magit-repotool-project-rebase project)
         (insert (magit-repotool--face
                  "    prior sync failed; rebase still in progress\n"
@@ -855,7 +856,7 @@ not inside a repo client or if a prefix argument is given."
   "Synchronize projects with the manifest (repo sync)."
   :man-page "repo-sync"
   [:description magit-repotool--scope-description
-   ("=" magit-repotool-toggle-scope)]
+                ("=" magit-repotool-toggle-scope)]
   ["Arguments"
    ("-c" "Fetch current branch only" "--current-branch")
    ("-d" "Detach projects to manifest revision" "--detach")
@@ -892,7 +893,7 @@ not inside a repo client or if a prefix argument is given."
   "Upload changes for code review (repo upload)."
   :man-page "repo-upload"
   [:description magit-repotool--scope-description
-   ("=" magit-repotool-toggle-scope)]
+                ("=" magit-repotool-toggle-scope)]
   ["Arguments"
    ("-c" "Current branch only" "--cbr")
    ("-n" "Dry run" "--dry-run")
@@ -932,7 +933,7 @@ not inside a repo client or if a prefix argument is given."
 (transient-define-prefix magit-repotool-branch ()
   "Start, abandon and inspect topic branches."
   [:description magit-repotool--scope-description
-   ("=" magit-repotool-toggle-scope)]
+                ("=" magit-repotool-toggle-scope)]
   ["Arguments for start"
    ("-r" "Start from revision" "--rev=")
    ("-H" "Start from HEAD" "--head")]
@@ -1041,7 +1042,7 @@ not inside a repo client or if a prefix argument is given."
   "Rebase topic branches onto their upstream (repo rebase)."
   :man-page "repo-rebase"
   [:description magit-repotool--scope-description
-   ("=" magit-repotool-toggle-scope)]
+                ("=" magit-repotool-toggle-scope)]
   ["Arguments"
    ("-i" "Interactive (single project only)" "--interactive")
    ("-f" "Force rebase" "--force-rebase")
@@ -1106,7 +1107,7 @@ not inside a repo client or if a prefix argument is given."
   "Run a shell command in each project (repo forall)."
   :man-page "repo-forall"
   [:description magit-repotool--scope-description
-   ("=" magit-repotool-toggle-scope)]
+                ("=" magit-repotool-toggle-scope)]
   ["Arguments"
    ("-p" "Show project headers" "-p")
    ("-e" "Abort on errors" "--abort-on-errors")
@@ -1274,7 +1275,7 @@ Use this, for example, to switch to another manifest branch."
 (transient-define-prefix magit-repotool-dispatch ()
   "Invoke a repo command."
   [:description magit-repotool--scope-description
-   ("=" magit-repotool-toggle-scope)]
+                ("=" magit-repotool-toggle-scope)]
   [["Client"
     ("I" "Init" magit-repotool-init)
     ("F" "Sync" magit-repotool-sync)
